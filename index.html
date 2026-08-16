@@ -8,44 +8,67 @@
 </head>
 <body>
 
-  <header>
-    <h1> MOOD MUSIC RECOMMENDER</h1>
-    <p>Tell us how you feel, we'll find the soundtrack.</p>
-  </header>
-
-  <main>
-    <!-- Step 1: Mood buttons -->
-    <section id="mood-section">
-      <h2>How are you feeling right now?</h2>
-      <div id="mood-buttons">
-        <button class="mood-btn" data-mood="happy">Happy</button>
-        <button class="mood-btn" data-mood="sad">Sad</button>
-        <button class="mood-btn" data-mood="energetic">Energetic</button>
-        <button class="mood-btn" data-mood="calm">Calm</button>
-        <button class="mood-btn" data-mood="romantic"> Romantic</button>
-        <button class="mood-btn" data-mood="focused">Focused</button>
-      </div>
-
-      <!-- Or type your own feeling -->
-      <div id="custom-mood">
-        <input type="text" id="mood-input" placeholder="Or describe your mood... e.g. nostalgic, anxious"/>
-        <button id="submit-mood">Get Music →</button>
-      </div>
-    </section>
-
-    <!-- Step 2: Loading indicator -->
-    <div id="loading" class="hidden">
-      <p>Finding your perfect songs... 🎶</p>
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login-screen">
+    <div id="login-box">
+      <h1>🎵 Mood Music</h1>
+      <p>Sign in to discover your perfect soundtrack</p>
+      <button id="google-signin-btn" onclick="signInWithGoogle()">
+        <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google"/>
+        Sign in with Google
+      </button>
     </div>
+  </div>
 
-    <!-- Step 3: Results area -->
-    <section id="results" class="hidden">
-      <h2>Your playlist for this mood</h2>
-      <div id="song-cards"></div>
-    </section>
-  </main>
+  <!-- ===== APP SCREEN (shown after login) ===== -->
+  <div id="app-screen" class="hidden">
 
+    <!-- Navbar -->
+    <nav id="navbar">
+      <span>🎵 Mood Music</span>
+      <div id="user-info">
+        <img id="user-photo" src="" alt="Profile" />
+        <span id="user-name"></span>
+        <button id="signout-btn" onclick="signOutUser()">Sign Out</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- Mood buttons -->
+      <section id="mood-section">
+        <h2>How are you feeling right now?</h2>
+        <div id="mood-buttons">
+          <button class="mood-btn" data-mood="happy">😄 Happy</button>
+          <button class="mood-btn" data-mood="sad">😢 Sad</button>
+          <button class="mood-btn" data-mood="energetic">⚡ Energetic</button>
+          <button class="mood-btn" data-mood="calm">🌿 Calm</button>
+          <button class="mood-btn" data-mood="romantic">💕 Romantic</button>
+          <button class="mood-btn" data-mood="focused">🎯 Focused</button>
+        </div>
+        <div id="custom-mood">
+          <input type="text" id="mood-input" placeholder="Or describe your mood..."/>
+          <button id="submit-mood">Get Music →</button>
+        </div>
+      </section>
+
+      <!-- Loading -->
+      <div id="loading" class="hidden">
+        <p>Finding your perfect songs... 🎶</p>
+      </div>
+
+      <!-- Results -->
+      <section id="results" class="hidden">
+        <h2>Your playlist for this mood</h2>
+        <div id="song-cards"></div>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- Scripts -->
   <script src="config.js"></script>
+  <script type="module" src="auth.js"></script>
   <script src="app.js"></script>
+
 </body>
 </html>

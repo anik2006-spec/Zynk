@@ -153,3 +153,109 @@ header p {
 .hidden {
   display: none !important;
 }
+/* ===== LOGIN SCREEN ===== */
+#login-screen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: #0f0f1a;
+}
+
+#login-box {
+  text-align: center;
+  background: #1e1b33;
+  border: 1px solid #3b2f6e;
+  border-radius: 20px;
+  padding: 3rem 2.5rem;
+  max-width: 380px;
+  width: 90%;
+}
+
+#login-box h1 {
+  font-size: 2rem;
+  color: #a78bfa;
+  margin-bottom: 0.5rem;
+}
+
+#login-box p {
+  color: #9ca3af;
+  margin-bottom: 2rem;
+  font-size: 0.95rem;
+}
+
+#google-signin-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0.8rem 1.5rem;
+  background: #ffffff;
+  color: #1f2937;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+#google-signin-btn:hover {
+  opacity: 0.9;
+}
+
+#google-signin-btn img {
+  width: 22px;
+  height: 22px;
+}
+
+/* ===== NAVBAR ===== */
+#navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: #13111f;
+  border-bottom: 1px solid #2d2650;
+}
+
+#navbar span {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #a78bfa;
+}
+
+#user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#user-photo {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #7c3aed;
+}
+
+#user-name {
+  color: #e5e7eb;
+  font-size: 0.9rem;
+}
+
+#signout-btn {
+  padding: 0.4rem 1rem;
+  background: transparent;
+  border: 1px solid #4c1d95;
+  color: #c4b5fd;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+#signout-btn:hover {
+  background: #4c1d95;
+  color: white;
+}
