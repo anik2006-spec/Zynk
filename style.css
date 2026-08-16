@@ -1,0 +1,155 @@
+/* === Reset and base === */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #0f0f1a;
+  color: #f0f0f0;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+header h1 {
+  font-size: 2.2rem;
+  color: #a78bfa;
+}
+
+header p {
+  color: #9ca3af;
+  margin-top: 0.4rem;
+}
+
+/* === Mood buttons === */
+#mood-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+.mood-btn {
+  padding: 0.6rem 1.4rem;
+  border: 2px solid #4c1d95;
+  background: transparent;
+  color: #c4b5fd;
+  border-radius: 9999px;   /* pill shape */
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.mood-btn:hover,
+.mood-btn.active {
+  background: #7c3aed;
+  color: white;
+  border-color: #7c3aed;
+}
+
+/* === Custom input === */
+#custom-mood {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+#mood-input {
+  padding: 0.6rem 1rem;
+  width: 320px;
+  border: 2px solid #374151;
+  background: #1f2937;
+  color: white;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+#mood-input:focus {
+  outline: none;
+  border-color: #7c3aed;
+}
+
+#submit-mood {
+  padding: 0.6rem 1.2rem;
+  background: #7c3aed;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+#submit-mood:hover {
+  background: #6d28d9;
+}
+
+/* === Loading indicator === */
+#loading {
+  text-align: center;
+  margin: 2rem 0;
+  color: #a78bfa;
+  font-size: 1.1rem;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* === Song cards === */
+#song-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.2rem;
+  margin-top: 1.5rem;
+}
+
+.song-card {
+  background: #1e1b33;
+  border: 1px solid #3b2f6e;
+  border-radius: 12px;
+  padding: 1.2rem;
+  transition: transform 0.2s;
+}
+
+.song-card:hover {
+  transform: translateY(-4px);
+}
+
+.song-card h3 {
+  font-size: 1rem;
+  color: #c4b5fd;
+}
+
+.song-card p {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin-top: 0.3rem;
+}
+
+.song-card a {
+  display: inline-block;
+  margin-top: 0.8rem;
+  font-size: 0.8rem;
+  color: #7c3aed;
+  text-decoration: none;
+}
+
+.song-card a:hover {
+  text-decoration: underline;
+}
+
+/* === Utility === */
+.hidden {
+  display: none !important;
+}

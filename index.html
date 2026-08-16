@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mood Music Recommender</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <h1> MOOD MUSIC RECOMMENDER</h1>
+    <p>Tell us how you feel, we'll find the soundtrack.</p>
+  </header>
+
+  <main>
+    <!-- Step 1: Mood buttons -->
+    <section id="mood-section">
+      <h2>How are you feeling right now?</h2>
+      <div id="mood-buttons">
+        <button class="mood-btn" data-mood="happy">Happy</button>
+        <button class="mood-btn" data-mood="sad">Sad</button>
+        <button class="mood-btn" data-mood="energetic">Energetic</button>
+        <button class="mood-btn" data-mood="calm">Calm</button>
+        <button class="mood-btn" data-mood="romantic"> Romantic</button>
+        <button class="mood-btn" data-mood="focused">Focused</button>
+      </div>
+
+      <!-- Or type your own feeling -->
+      <div id="custom-mood">
+        <input type="text" id="mood-input" placeholder="Or describe your mood... e.g. nostalgic, anxious"/>
+        <button id="submit-mood">Get Music →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Loading indicator -->
+    <div id="loading" class="hidden">
+      <p>Finding your perfect songs... 🎶</p>
+    </div>
+
+    <!-- Step 3: Results area -->
+    <section id="results" class="hidden">
+      <h2>Your playlist for this mood</h2>
+      <div id="song-cards"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
