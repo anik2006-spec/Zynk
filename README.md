@@ -39,7 +39,7 @@
 
 ## 🖥️ Live Demo
 
-> 🚀 **[Try it live →](https://YOUR-USERNAME.github.io/mood-music-app)**
+> 🚀 **[Try it live →](https://anik2006-spec.github.io/mood-music-app)**
 
 ---
 
@@ -93,7 +93,7 @@ mood-music-app/
 
 **1. Clone the repository**
 ```bash
-git clone https://github.com/YOUR-USERNAME/mood-music-app.git
+git clone https://github.com/anik2006-spec/mood-music-app.git
 cd mood-music-app
 ```
 
@@ -135,7 +135,7 @@ App fetches real Spotify links for each song
 Song cards rendered with title, artist, genre, reason + Spotify link
 ```
 
-The AI is prompted to return a **strict JSON array** — no markdown, no fluff. Each song object contains:
+The AI returns a **strict JSON array** — no markdown, no fluff. Each song object contains:
 
 ```json
 [
@@ -190,7 +190,7 @@ This project is licensed under the **MIT License** — feel free to use, modify,
 
 **Anik** — B.Tech CSE (Data Science) @ SRM Institute of Technology
 
-[![GitHub](https://img.shields.io/badge/GitHub-anik2006-181717?style=flat-square&logo=github)](https://github.com/anik2006)
+[![GitHub](https://img.shields.io/badge/GitHub-anik2006--spec-181717?style=flat-square&logo=github)](https://github.com/anik2006-spec)
 
 ---
 
