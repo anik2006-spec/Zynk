@@ -3,20 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Mood Music Recommender</title>
+  <title>ZYNK — Feel beyond sound</title>
+  <meta name="theme-color" content="#07070d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ZYNK" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="zynk-logo.jpg" />
+  <link rel="apple-touch-icon" href="zynk-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
+  <!-- Ambient stage backdrop -->
+  <div class="stage-bg" aria-hidden="true">
+    <div id="mood-backdrop" class="mood-backdrop">
+      <div class="mood-backdrop-layer is-active"></div>
+      <div class="mood-backdrop-layer"></div>
+    </div>
+    <div id="app-gallery" class="app-gallery hidden" aria-hidden="true"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="stage-grid"></div>
+  </div>
+
   <!-- ===== LOGIN SCREEN ===== -->
   <div id="login-screen">
+    <div id="artist-marquee" class="artist-marquee" aria-hidden="true"></div>
     <div id="login-box">
-      <h1>🎵 Mood Music</h1>
-      <p>Sign in to discover your perfect soundtrack</p>
+      <div class="zynk-logo-wrap">
+        <img class="zynk-logo" src="zynk-logo.jpg" alt="ZYNK logo" />
+      </div>
+
+      <h1>ZYNK</h1>
+      <p>Drop into your current headspace and get a custom 6-track soundtrack tuned to your vibe.</p>
+
       <button id="google-signin-btn" onclick="signInWithGoogle()">
         <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google"/>
-        Sign in with Google
+        Continue with Google
       </button>
+      <p id="auth-error" class="auth-error hidden" role="alert"></p>
     </div>
   </div>
 
@@ -25,50 +55,83 @@
 
     <!-- Navbar -->
     <nav id="navbar">
-      <span>🎵 Mood Music</span>
+      <div class="brand">
+        <img class="zynk-nav-logo" src="zynk-logo.jpg" alt="ZYNK" />
+        <div class="brand-text">
+          <span class="brand-name">ZYNK</span>
+          <span class="brand-tagline">Feel beyond sound</span>
+        </div>
+      </div>
+
       <div id="user-info">
-        <img id="user-photo" src="" alt="Profile" />
-        <span id="user-name"></span>
+        <div class="user-pill">
+          <img id="user-photo" src="" alt="Profile" />
+          <span id="user-name"></span>
+        </div>
         <button id="signout-btn" onclick="signOutUser()">Sign Out</button>
       </div>
     </nav>
 
     <main>
-      <!-- Mood buttons -->
+      <!-- Mood studio -->
       <section id="mood-section">
-        <h2>How are you feeling right now?</h2>
-        <div id="mood-buttons">
-          <button class="mood-btn" data-mood="happy">😄 Happy</button>
-          <button class="mood-btn" data-mood="sad">😢 Sad</button>
-          <button class="mood-btn" data-mood="energetic">⚡ Energetic</button>
-          <button class="mood-btn" data-mood="calm">🌿 Calm</button>
-          <button class="mood-btn" data-mood="romantic">💕 Romantic</button>
-          <button class="mood-btn" data-mood="focused">🎯 Focused</button>
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="live-dot"></span> AI Soundtrack Studio</span>
+          <h2>How are you feeling right now?</h2>
+          <p class="hero-sub">Pick a vibe or describe the exact moment — we'll curate 6 tracks and link them on Spotify.</p>
         </div>
+
+        <div id="mood-buttons">
+          <button class="mood-btn" data-mood="happy">Happy</button>
+          <button class="mood-btn" data-mood="sad">Sad</button>
+          <button class="mood-btn" data-mood="energetic">Energetic</button>
+          <button class="mood-btn" data-mood="calm">Calm</button>
+          <button class="mood-btn" data-mood="romantic">Romantic</button>
+          <button class="mood-btn" data-mood="focused">Focused</button>
+        </div>
+
         <div id="custom-mood">
-          <input type="text" id="mood-input" placeholder="Or describe your mood..."/>
-          <button id="submit-mood">Get Music →</button>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">🎧</span>
+            <input type="text" id="mood-input" placeholder="Or type a vibe... e.g. 2am rainy drive, main character energy"/>
+          </div>
+          <button id="submit-mood">Curate Mix →</button>
         </div>
       </section>
 
       <!-- Loading -->
       <div id="loading" class="hidden">
-        <p>Finding your perfect songs... 🎶</p>
+        <div class="eq-bars eq-loading" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p>Tuning your frequency &amp; matching Spotify tracks...</p>
       </div>
 
       <!-- Results -->
       <section id="results" class="hidden">
-        <h2>Your playlist for this mood</h2>
+        <div class="results-header">
+          <span class="results-kicker">Now Curated</span>
+          <h2>Your playlist for this mood</h2>
+        </div>
         <div id="song-cards"></div>
       </section>
     </main>
 
   </div>
 
-  <!-- Scripts -->
-  <script src="config.js"></script>
-  <script type="module" src="auth.js"></script>
+  <!-- ===== SCRIPTS — ORDER MATTERS ===== -->
+
+  <!-- 1. Vercel env vars (empty placeholders locally, filled by Vercel) -->
+  <script src="inject-config.js" onerror="console.log('inject-config.js not found')"></script>
+
+  <!-- 2. Local API keys (only exists on your computer, gitignored) -->
+  <script src="config.js" onerror="console.log('config.js not found, using Vercel env vars')"></script>
+
+  <!-- 3. Main app logic -->
   <script src="app.js"></script>
+
+  <!-- 4. Firebase auth (must be type=module for Firebase imports to work) -->
+  <script type="module" src="auth.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,17 @@
+{
+  "name": "ZYNK — Feel beyond sound",
+  "short_name": "ZYNK",
+  "description": "AI-powered mood music curator linked to Spotify.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070d",
+  "theme_color": "#07070d",
+  "icons": [
+    {
+      "src": "/zynk-logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
