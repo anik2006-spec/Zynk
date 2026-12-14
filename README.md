@@ -4,6 +4,8 @@ Feel beyond sound — a mood-based music recommender built with vanilla JavaScri
 
 Pick a mood preset or type whatever you're feeling, and ZYNK generates 6 matching tracks with album artwork, duration, a short reason for each pick, and direct Spotify links.
 
+**Live App:** [zynk-woad.vercel.app](https://zynk-woad.vercel.app/)
+
 ---
 
 ## What it does
