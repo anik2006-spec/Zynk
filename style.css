@@ -562,17 +562,13 @@ main {
 
 /* ===== NAVBAR ===== */
 #navbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.95rem 2rem;
-  background: rgba(10, 9, 20, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.14);
+  padding: 1.1rem 2rem;
+  background: transparent;
 }
 
 .brand {
