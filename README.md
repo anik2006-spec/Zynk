@@ -1,203 +1,95 @@
-<div align="center">
+# ZYNK
 
-# 🎵 Mood Music Recommender
+Feel beyond sound — a mood-based music recommender built with vanilla JavaScript, Groq AI, Spotify Web API, and Firebase Auth.
 
-### *Tell us how you feel — we'll find your soundtrack.*
-
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Groq](https://img.shields.io/badge/Groq_AI-FF6B35?style=for-the-badge&logo=ai&logoColor=white)
-![Spotify](https://img.shields.io/badge/Spotify-1DB954?style=for-the-badge&logo=spotify&logoColor=white)
-
-<br/>
-
-> A sleek, AI-powered web app that recommends 6 perfect songs based on your current mood —
-> powered by **Groq AI (LLaMA 3.3)** and linked directly to **Spotify**.
-
-<br/>
-
-![Demo Preview](https://img.shields.io/badge/Status-Live-brightgreen?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
-![Made with Love](https://img.shields.io/badge/Made%20with-%E2%9D%A4-red?style=flat-square)
-
-</div>
+Pick a mood preset or type whatever you're feeling, and ZYNK generates 6 matching tracks with album artwork, duration, a short reason for each pick, and direct Spotify links.
 
 ---
 
-## ✨ Features
+## What it does
 
-- 🎭 **6 mood presets** — Happy, Sad, Energetic, Calm, Romantic, Focused
-- ✍️ **Custom mood input** — type anything like *"nostalgic"* or *"3am overthinking"*
-- 🤖 **Groq AI powered** — uses LLaMA 3.3 70B to generate contextual song recommendations
-- 🎵 **Spotify integration** — every song card links directly to Spotify
-- 🔄 **Auto model fallback** — tries 3 AI models automatically if one fails
-- 🌙 **Dark themed UI** — modern purple-accented design
-- ⚡ **Zero backend** — runs entirely in the browser, no server needed
+- **Google Sign-In**: Firebase Authentication (`v10.12.0`) gates the app behind a login screen and displays your profile in the navbar.
+- **Mood-to-Playlist Generation**: Calls Groq's chat completions API with automatic fallback across multiple models (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`) and live `/v1/models` discovery if any preset model is retired.
+- **Spotify Track Matching**: Uses Spotify's Client Credentials flow to match each recommended song to its real Spotify track URL, album cover, and duration (falling back to a Spotify search link if a track isn't found).
+- **Dynamic Stage UI**: Dual-row artist marquee on the login screen and a vertical multi-column artist gallery + mood-reactive ambient glow inside the app, powered by Spotify artist portraits cached in `sessionStorage`.
+- **Installable PWA**: Includes `manifest.json` and a lightweight network-passthrough `sw.js` so it can be installed as a standalone app from Chrome or Safari over HTTPS.
 
 ---
 
-## 🖥️ Live Demo
+## Project structure
 
-> 🚀 **[Try it live →](https://anik2006-spec.github.io/mood-music-app)**
-
----
-
-## 📸 Screenshots
-
-| Mood Selection | Song Cards |
-|---|---|
-| Pick a mood or type your own | Get 6 AI-curated songs instantly |
-
----
-
-## 🛠️ Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| **HTML5 + CSS3** | Structure and dark-themed UI |
-| **Vanilla JavaScript** | App logic, API calls, DOM manipulation |
-| **Groq API** | LLaMA 3.3 70B for song recommendations |
-| **Spotify Web API** | Fetching real track links |
-| **Live Server** | Local development server |
-
----
-
-## 📁 Project Structure
-
-```
-mood-music-app/
-│
-├── index.html        # Main HTML structure
-├── style.css         # Dark theme styling
-├── app.js            # Core logic (Groq + Spotify integration)
-├── config.js         # API keys (NOT committed to GitHub)
-├── .gitignore        # Excludes config.js from version control
-└── README.md         # You are here!
+```text
+Zynk/
+├── index.html             # Login screen, app shell, and PWA meta tags
+├── style.css              # Dark glass UI, mood themes, and animations
+├── app.js                 # Groq prompts, JSON recovery, Spotify search, DOM rendering
+├── auth.js                # Firebase Google Sign-In & auth state listener
+├── dev-server.js          # Zero-dependency local Node server + /api proxy runner
+├── config.js              # Local API keys (gitignored)
+├── inject-config.js       # Optional global key placeholders
+├── manifest.json          # PWA manifest
+├── sw.js                  # Minimal service worker for installability
+├── vercel.json            # Vercel config (cleanUrls)
+├── zynk-logo.jpg          # App icon / logo
+└── api/
+    ├── groq.js            # Vercel serverless proxy for Groq API
+    └── spotify-token.js   # Vercel serverless proxy for Spotify Client Credentials
 ```
 
 ---
 
-## 🚀 Getting Started
+## Running locally
 
-### Prerequisites
+You only need **Node.js** (v18+ for built-in `fetch`). No `npm install` is required.
 
-- A modern browser (Chrome / Edge / Firefox)
-- [VS Code](https://code.visualstudio.com/) with the **Live Server** extension
-- A free [Groq API key](https://console.groq.com/keys)
-- A free [Spotify Developer](https://developer.spotify.com/dashboard) account
+1. **Clone the repo**
+   ```bash
+   git clone https://github.com/anik2006-spec/Zynk.git
+   cd Zynk
+   ```
 
----
+2. **Create `config.js` in the project root** (gitignored):
+   ```js
+   const CONFIG = {
+     groqKey: "gsk_your_groq_api_key",
+     spotifyClientId: "your_spotify_client_id",
+     spotifyClientSecret: "your_spotify_client_secret"
+   };
+   ```
+   - Get a Groq key at [console.groq.com/keys](https://console.groq.com/keys)
+   - Create an app for Spotify credentials at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
 
-### Installation
+3. **Start the local dev server**
+   ```bash
+   node dev-server.js
+   ```
+   Open `http://localhost:5500` in your browser.
 
-**1. Clone the repository**
-```bash
-git clone https://github.com/anik2006-spec/mood-music-app.git
-cd mood-music-app
-```
-
-**2. Create your `config.js` file**
-
-Create a file called `config.js` in the project root:
-```js
-const CONFIG = {
-  groqKey: "gsk_YOUR_GROQ_KEY_HERE",
-  spotifyClientId: "YOUR_SPOTIFY_CLIENT_ID",
-  spotifyClientSecret: "YOUR_SPOTIFY_CLIENT_SECRET"
-};
-```
-
-**3. Get your API keys**
-
-| API | Where to get it | Free? |
-|---|---|---|
-| Groq | [console.groq.com/keys](https://console.groq.com/keys) | ✅ Yes |
-| Spotify | [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) | ✅ Yes |
-
-**4. Run the app**
-
-Right-click `index.html` in VS Code → **"Open with Live Server"**
-
-Your app opens at `http://127.0.0.1:5500` 🎉
+   > **Why `dev-server.js` instead of opening `index.html` directly?**
+   > Firebase Auth requires `http://localhost` or `https://`, and running `/api/spotify-token` through Node avoids browser CORS issues on Spotify's token endpoint while disabling stale JS caching (`Cache-Control: no-store`).
 
 ---
 
-## 🤖 How It Works
+## Deploying on Vercel
 
-```
-User selects/types a mood
-        ↓
-Groq AI (LLaMA 3.3 70B) generates 6 song recommendations in JSON
-        ↓
-App fetches real Spotify links for each song
-        ↓
-Song cards rendered with title, artist, genre, reason + Spotify link
-```
+In production, `config.js` is not deployed—instead, `app.js` automatically routes requests through `/api/groq` and `/api/spotify-token` so API secrets stay server-side.
 
-The AI returns a **strict JSON array** — no markdown, no fluff. Each song object contains:
-
-```json
-[
-  {
-    "title": "Here Comes the Sun",
-    "artist": "The Beatles",
-    "genre": "Classic Rock",
-    "why": "Its uplifting melody perfectly matches a happy mood."
-  }
-]
-```
+1. Import `anik2006-spec/Zynk` in Vercel (Framework Preset: **Other**, default build & output settings).
+2. Add these **Environment Variables** in Vercel Project Settings:
+   - `GROQ_KEY`
+   - `SPOTIFY_CLIENT_ID`
+   - `SPOTIFY_CLIENT_SECRET`
+3. Deploy, then add your `.vercel.app` domain under **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In works on desktop and mobile.
 
 ---
 
-## 🔒 Security
+## Implementation notes
 
-- `config.js` is listed in `.gitignore` — your API keys are **never** pushed to GitHub
-- Never share your `config.js` file publicly
-- If you accidentally expose your keys, regenerate them immediately at the respective dashboards
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Add audio preview playback (iTunes API)
-- [ ] Save favourite playlists to localStorage
-- [ ] Add dark/light theme toggle
-- [ ] Build as a React Native mobile app
-- [ ] Add YouTube Music as an alternative to Spotify
+- **JSON recovery**: LLMs occasionally wrap JSON in markdown/thinking tags or truncate mid-string, so `parseSongsJson()` in `app.js` strips extra wrappers, recovers complete song objects before a broken tail, and triggers fallback to the next model if parsing still fails.
+- **No-cache service worker**: `sw.js` intentionally avoids caching API responses or scripts so updates deployed to Vercel show up right away while still allowing Chrome/Safari PWA installation.
 
 ---
 
-## 🤝 Contributing
+## Author
 
-Contributions are welcome! Feel free to:
-
-1. Fork the repo
-2. Create a new branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m "Add your feature"`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — feel free to use, modify, and distribute.
-
----
-
-## 👨‍💻 Author
-
-**Anik** — B.Tech CSE (Data Science) @ SRM Institute of Technology
-
-[![GitHub](https://img.shields.io/badge/GitHub-anik2006--spec-181717?style=flat-square&logo=github)](https://github.com/anik2006-spec)
-
----
-
-<div align="center">
-
-**If you found this project helpful, please consider giving it a ⭐ on GitHub!**
-
-*Built with 💜 and too many API errors.*
-
-</div>
+Anik Paul — [github.com/anik2006-spec](https://github.com/anik2006-spec)
