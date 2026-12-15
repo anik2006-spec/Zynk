@@ -76,6 +76,11 @@ const server = http.createServer(async (req, res) => {
     return handler(req, wrappedRes);
   }
 
+  if (urlPath === "/api/music-meta") {
+    const handler = require("./api/music-meta.js");
+    return handler(req, wrappedRes);
+  }
+
   if (urlPath === "/api/groq") {
     try {
       req.body = await readJsonBody(req);

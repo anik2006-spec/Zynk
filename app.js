@@ -24,7 +24,30 @@ var selectedMood = "";
 var spotifyToken = "";
 var spotifyTokenExpiresAt = 0;
 var spotifyTokenPromise = null;
+var spotifyCooldownUntil = 0;
 var activeBackdropIdx = 0;
+
+var ARTIST_CACHE_KEY = "zynk_artist_portraits_v2";
+var ARTIST_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+var TRACK_CACHE_KEY = "zynk_track_cache_v1";
+var TRACK_CACHE_MAX_ITEMS = 200;
+
+function readStorageJson(key) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeStorageJson(key, value) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {}
+}
 
 var FEATURED_ARTISTS = [
   { name: "Taylor Swift",  initials: "TS", mood: "romantic",  prompt: "Taylor Swift dreamy midnight romantic pop",     imageUrl: "" },
@@ -128,8 +151,10 @@ async function ensureSpotifyToken(forceRefresh) {
   return spotifyTokenPromise;
 }
 
-// Warm up Spotify token and artist portraits on page load
-ensureSpotifyToken(false);
+// Warm up Spotify token only when local direct credentials are configured
+if (appConfig.spotifyClientId && appConfig.spotifyClientSecret) {
+  ensureSpotifyToken(false);
+}
 
 // =============================================
 // VELVET VINYL - Artist Marquee & Cross-Fade Backdrop
@@ -162,6 +187,41 @@ function setMoodBackdropByKey(moodKey) {
   }
 }
 
+function createArtistCard(cardClass, fallbackClass, artist, showLabel) {
+  var card = document.createElement('div');
+  card.className = cardClass;
+
+  function appendFallback() {
+    var fb = document.createElement('div');
+    fb.className = fallbackClass;
+    fb.textContent = artist.initials;
+    card.appendChild(fb);
+  }
+
+  if (artist.imageUrl) {
+    var img = document.createElement('img');
+    img.src = artist.imageUrl;
+    img.alt = artist.name;
+    img.loading = 'lazy';
+    img.onerror = function() {
+      artist.imageUrl = "";
+      if (img.parentNode) img.parentNode.removeChild(img);
+      appendFallback();
+    };
+    card.appendChild(img);
+  } else {
+    appendFallback();
+  }
+
+  if (showLabel) {
+    var label = document.createElement('span');
+    label.textContent = artist.name;
+    card.appendChild(label);
+  }
+
+  return card;
+}
+
 function renderArtistMarquee() {
   if (!artistMarqueeDiv) return;
   artistMarqueeDiv.innerHTML = "";
@@ -177,26 +237,7 @@ function renderArtistMarquee() {
     // Duplicate items so the CSS infinite loop is seamless
     var doubled = items.concat(items);
     doubled.forEach(function(artist) {
-      var card = document.createElement('div');
-      card.className = 'marquee-card';
-
-      if (artist.imageUrl) {
-        var img = document.createElement('img');
-        img.src = artist.imageUrl;
-        img.alt = artist.name;
-        img.loading = 'lazy';
-        card.appendChild(img);
-      } else {
-        var fb = document.createElement('div');
-        fb.className = 'marquee-card-fallback';
-        fb.textContent = artist.initials;
-        card.appendChild(fb);
-      }
-
-      var label = document.createElement('span');
-      label.textContent = artist.name;
-      card.appendChild(label);
-      track.appendChild(card);
+      track.appendChild(createArtistCard('marquee-card', 'marquee-card-fallback', artist, true));
     });
 
     row.appendChild(track);
@@ -221,23 +262,7 @@ function renderAppGallery() {
     var doubled = baseItems.concat(baseItems);
 
     doubled.forEach(function(artist) {
-      var card = document.createElement('div');
-      card.className = 'gallery-card';
-
-      if (artist.imageUrl) {
-        var img = document.createElement('img');
-        img.src = artist.imageUrl;
-        img.alt = artist.name;
-        img.loading = 'lazy';
-        card.appendChild(img);
-      } else {
-        var fb = document.createElement('div');
-        fb.className = 'gallery-card-fallback';
-        fb.textContent = artist.initials;
-        card.appendChild(fb);
-      }
-
-      track.appendChild(card);
+      track.appendChild(createArtistCard('gallery-card', 'gallery-card-fallback', artist, false));
     });
 
     col.appendChild(track);
@@ -245,31 +270,25 @@ function renderAppGallery() {
   }
 }
 
-async function fetchArtistPortrait(artistName, token) {
-  var response = await fetch(
-    "https://api.spotify.com/v1/search?q=" + encodeURIComponent(artistName) + "&type=artist&limit=1",
-    { headers: { "Authorization": "Bearer " + token } }
-  );
-  if (!response.ok) return "";
-  var data = await parseJsonSafe(response);
-  var artist = data.artists && data.artists.items && data.artists.items[0];
-  var images = artist && artist.images;
-  return (images && images[0] && images[0].url) || "";
+async function fetchArtistPortraitWikipedia(artistName) {
+  try {
+    var slug = encodeURIComponent(artistName.trim().replace(/\s+/g, "_"));
+    var response = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + slug);
+    if (!response.ok) return "";
+    var data = await parseJsonSafe(response);
+    return (data && data.thumbnail && data.thumbnail.source) || "";
+  } catch (err) {
+    return "";
+  }
 }
 
 async function loadArtistShowcase() {
-  var cacheKey = "zynk_artist_portraits_v1";
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      var cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        var parsed = JSON.parse(cached);
-        FEATURED_ARTISTS.forEach(function(a) {
-          if (parsed[a.name]) a.imageUrl = parsed[a.name];
-        });
-      }
-    }
-  } catch (e) {}
+  var cached = readStorageJson(ARTIST_CACHE_KEY);
+  if (cached && cached.ts && (Date.now() - cached.ts < ARTIST_CACHE_TTL_MS) && cached.map) {
+    FEATURED_ARTISTS.forEach(function(a) {
+      if (cached.map[a.name]) a.imageUrl = cached.map[a.name];
+    });
+  }
 
   renderArtistMarquee();
   renderAppGallery();
@@ -281,23 +300,33 @@ async function loadArtistShowcase() {
   if (missing.length === 0) return;
 
   try {
-    var token = await ensureSpotifyToken(false);
-    if (!token) return;
-
-    await Promise.all(missing.map(async function(artist) {
-      try {
-        var url = await fetchArtistPortrait(artist.name, token);
-        if (url) artist.imageUrl = url;
-      } catch (err) {}
-    }));
-
+    // Prefer /api/music-meta (Deezer + Wikipedia cached on CDN, zero Spotify quota impact)
     try {
-      if (typeof sessionStorage !== 'undefined') {
-        var map = {};
-        FEATURED_ARTISTS.forEach(function(a) { if (a.imageUrl) map[a.name] = a.imageUrl; });
-        sessionStorage.setItem(cacheKey, JSON.stringify(map));
+      var namesParam = encodeURIComponent(missing.map(function(a) { return a.name; }).join(","));
+      var apiRes = await fetch("/api/music-meta?type=artists&names=" + namesParam);
+      if (apiRes.ok) {
+        var apiData = await parseJsonSafe(apiRes);
+        var map = (apiData && apiData.artists) || {};
+        FEATURED_ARTISTS.forEach(function(a) {
+          if (!a.imageUrl && map[a.name]) a.imageUrl = map[a.name];
+        });
       }
-    } catch (e) {}
+    } catch (apiErr) {}
+
+    // Direct CORS-friendly Wikipedia fallback if running without /api (e.g. plain static server)
+    var stillMissing = FEATURED_ARTISTS.filter(function(a) { return !a.imageUrl; });
+    if (stillMissing.length > 0) {
+      await Promise.all(stillMissing.map(async function(artist) {
+        var url = await fetchArtistPortraitWikipedia(artist.name);
+        if (url) artist.imageUrl = url;
+      }));
+    }
+
+    var saveMap = {};
+    FEATURED_ARTISTS.forEach(function(a) { if (a.imageUrl) saveMap[a.name] = a.imageUrl; });
+    if (Object.keys(saveMap).length > 0) {
+      writeStorageJson(ARTIST_CACHE_KEY, { ts: Date.now(), map: saveMap });
+    }
 
     renderArtistMarquee();
     renderAppGallery();
@@ -588,52 +617,171 @@ function formatDuration(ms) {
   return mins + ":" + (secs < 10 ? "0" : "") + secs;
 }
 
-async function searchSpotify(title, artist) {
-  try {
-    var token = await ensureSpotifyToken(false);
-    if (!token) {
+function cleanArtistName(artist) {
+  return String(artist || "")
+    .replace(/\b(ft\.|feat\.|featuring|with|x)\b.*/gi, "")
+    .replace(/[,&]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getCachedTrack(title, artist) {
+  var store = readStorageJson(TRACK_CACHE_KEY);
+  if (!store || typeof store !== 'object') return null;
+  var key = (title + "::" + artist).toLowerCase();
+  var entry = store[key];
+  if (!entry || !entry.ts) return null;
+  var ttl = entry.url ? (24 * 60 * 60 * 1000) : (2 * 60 * 60 * 1000);
+  if (Date.now() - entry.ts > ttl) return null;
+  return entry;
+}
+
+function saveCachedTrack(title, artist, result) {
+  if (!result || (!result.url && !result.coverUrl)) return;
+  var store = readStorageJson(TRACK_CACHE_KEY) || {};
+  var keys = Object.keys(store);
+  if (keys.length >= TRACK_CACHE_MAX_ITEMS) {
+    keys.sort(function(a, b) { return (store[a].ts || 0) - (store[b].ts || 0); });
+    for (var i = 0; i < 40 && i < keys.length; i++) {
+      delete store[keys[i]];
+    }
+  }
+  var key = (title + "::" + artist).toLowerCase();
+  store[key] = {
+    url: result.url || "",
+    coverUrl: result.coverUrl || "",
+    duration: result.duration || "",
+    ts: Date.now()
+  };
+  writeStorageJson(TRACK_CACHE_KEY, store);
+}
+
+function noteClientSpotifyRateLimit(response) {
+  var retryHeader = Number(response.headers && response.headers.get("retry-after"));
+  var waitSec = (isFinite(retryHeader) && retryHeader > 0)
+    ? Math.min(Math.max(retryHeader, 60), 21600)
+    : 300;
+  spotifyCooldownUntil = Date.now() + waitSec * 1000;
+}
+
+async function searchSpotifyDirect(title, artist) {
+  if (!(appConfig.spotifyClientId && appConfig.spotifyClientSecret)) return null;
+  if (Date.now() < spotifyCooldownUntil) return null;
+
+  var token = await ensureSpotifyToken(false);
+  if (!token) return null;
+
+  var queries = [
+    'track:"' + title + '" artist:"' + artist + '"',
+    title + " " + cleanArtistName(artist)
+  ];
+
+  for (var q = 0; q < queries.length; q++) {
+    var response = await fetchSpotifyTrack(queries[q], token);
+
+    if (response.status === 401) {
+      token = await ensureSpotifyToken(true);
+      if (!token) return null;
+      response = await fetchSpotifyTrack(queries[q], token);
+    }
+
+    if (response.status === 429) {
+      noteClientSpotifyRateLimit(response);
       return null;
     }
 
-    // Try exact field filter first, then broader search fallback
-    var queries = [
-      'track:"' + title + '" artist:"' + artist + '"',
-      title + " " + artist
-    ];
-
-    for (var q = 0; q < queries.length; q++) {
-      var response = await fetchSpotifyTrack(queries[q], token);
-
-      if (response.status === 401) {
-        token = await ensureSpotifyToken(true);
-        if (!token) {
-          return null;
-        }
-        response = await fetchSpotifyTrack(queries[q], token);
-      }
-
-      if (!response.ok) {
-        console.warn("Spotify search HTTP error:", response.status);
-        continue;
-      }
-
-      var data = await response.json();
-      var track = data.tracks && data.tracks.items && data.tracks.items[0];
-      if (track && track.external_urls && track.external_urls.spotify) {
-        var images = track.album && track.album.images;
-        var coverUrl = (images && images[1] && images[1].url) || (images && images[0] && images[0].url) || "";
-        return {
-          url: track.external_urls.spotify,
-          coverUrl: coverUrl,
-          duration: formatDuration(track.duration_ms)
-        };
-      }
+    if (!response.ok) {
+      return null;
     }
 
-    return null;
+    var data = await response.json();
+    var track = data.tracks && data.tracks.items && data.tracks.items[0];
+    if (track && track.external_urls && track.external_urls.spotify) {
+      var images = track.album && track.album.images;
+      var coverUrl = (images && images[1] && images[1].url) || (images && images[0] && images[0].url) || "";
+      return {
+        url: track.external_urls.spotify,
+        coverUrl: coverUrl,
+        duration: formatDuration(track.duration_ms)
+      };
+    }
+  }
 
+  return null;
+}
+
+async function searchItunesDirect(title, artist) {
+  var cleanArtist = cleanArtistName(artist);
+  var query = (title + " " + cleanArtist).trim();
+  if (!query) return null;
+
+  var response = await fetch(
+    "https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&media=music&entity=song&limit=5"
+  );
+  if (!response.ok) return null;
+  var data = await response.json();
+  var results = Array.isArray(data.results) ? data.results : [];
+  if (results.length === 0) return null;
+
+  var targetArtist = cleanArtist.toLowerCase();
+  var targetTitle = String(title || "").toLowerCase().trim();
+  var best = results.find(function(r) {
+    var ra = String(r.artistName || "").toLowerCase();
+    var rt = String(r.trackName || "").toLowerCase();
+    return targetArtist && ra.indexOf(targetArtist) !== -1 && rt.indexOf(targetTitle) !== -1;
+  }) || results.find(function(r) {
+    var ra = String(r.artistName || "").toLowerCase();
+    return targetArtist && (ra.indexOf(targetArtist) !== -1 || targetArtist.indexOf(ra) !== -1);
+  }) || results[0];
+
+  var coverUrl = best.artworkUrl100
+    ? best.artworkUrl100.replace(/\/\d+x\d+bb\./, "/300x300bb.")
+    : "";
+
+  return {
+    url: "",
+    coverUrl: coverUrl,
+    duration: formatDuration(best.trackTimeMillis)
+  };
+}
+
+async function searchSpotify(title, artist) {
+  try {
+    var cached = getCachedTrack(title, artist);
+    if (cached) {
+      return cached;
+    }
+
+    var result = await searchSpotifyDirect(title, artist);
+
+    if (!result) {
+      try {
+        var apiRes = await fetch(
+          "/api/music-meta?type=track&title=" + encodeURIComponent(title) + "&artist=" + encodeURIComponent(artist)
+        );
+        if (apiRes.ok) {
+          var apiData = await parseJsonSafe(apiRes);
+          if (apiData && (apiData.url || apiData.coverUrl)) {
+            result = {
+              url: apiData.url || "",
+              coverUrl: apiData.coverUrl || "",
+              duration: apiData.duration || ""
+            };
+          }
+        }
+      } catch (apiErr) {}
+    }
+
+    if (!result) {
+      result = await searchItunesDirect(title, artist);
+    }
+
+    if (result) {
+      saveCachedTrack(title, artist, result);
+    }
+    return result;
   } catch (err) {
-    console.warn("Spotify search failed for:", title, err);
+    console.warn("Track metadata search failed for:", title, err);
     return null;
   }
 }
@@ -694,6 +842,13 @@ async function displaySongs(songs, mood) {
       img.src = match.coverUrl;
       img.alt = title + ' cover';
       img.loading = 'lazy';
+      img.onerror = function() {
+        if (img.parentNode) img.parentNode.removeChild(img);
+        var fb = document.createElement('span');
+        fb.className = 'cover-fallback';
+        fb.textContent = '💿';
+        coverWrap.insertBefore(fb, trackNum);
+      };
       coverWrap.appendChild(img);
     } else {
       var fallbackIcon = document.createElement('span');
