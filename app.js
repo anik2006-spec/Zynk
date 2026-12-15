@@ -631,7 +631,7 @@ function getCachedTrack(title, artist) {
   var key = (title + "::" + artist).toLowerCase();
   var entry = store[key];
   if (!entry || !entry.ts) return null;
-  var ttl = entry.url ? (24 * 60 * 60 * 1000) : (2 * 60 * 60 * 1000);
+  var ttl = entry.url ? (24 * 60 * 60 * 1000) : (10 * 60 * 1000);
   if (Date.now() - entry.ts > ttl) return null;
   return entry;
 }
@@ -752,24 +752,29 @@ async function searchSpotify(title, artist) {
       return cached;
     }
 
-    var result = await searchSpotifyDirect(title, artist);
+    var result = null;
+    var apiAvailable = false;
 
-    if (!result) {
-      try {
-        var apiRes = await fetch(
-          "/api/music-meta?type=track&title=" + encodeURIComponent(title) + "&artist=" + encodeURIComponent(artist)
-        );
-        if (apiRes.ok) {
-          var apiData = await parseJsonSafe(apiRes);
-          if (apiData && (apiData.url || apiData.coverUrl)) {
-            result = {
-              url: apiData.url || "",
-              coverUrl: apiData.coverUrl || "",
-              duration: apiData.duration || ""
-            };
-          }
+    try {
+      var apiRes = await fetch(
+        "/api/music-meta?type=track&title=" + encodeURIComponent(title) + "&artist=" + encodeURIComponent(artist)
+      );
+      if (apiRes.ok) {
+        apiAvailable = true;
+        var apiData = await parseJsonSafe(apiRes);
+        if (apiData && (apiData.url || apiData.coverUrl)) {
+          result = {
+            url: apiData.url || "",
+            coverUrl: apiData.coverUrl || "",
+            duration: apiData.duration || ""
+          };
         }
-      } catch (apiErr) {}
+      }
+    } catch (apiErr) {}
+
+    // Only query Spotify directly from browser if /api/music-meta is unavailable (e.g. plain static host)
+    if (!apiAvailable) {
+      result = await searchSpotifyDirect(title, artist);
     }
 
     if (!result) {
@@ -786,6 +791,26 @@ async function searchSpotify(title, artist) {
   }
 }
 
+async function mapWithConcurrency(items, limit, worker) {
+  var results = new Array(items.length);
+  var index = 0;
+
+  async function runNext() {
+    while (index < items.length) {
+      var current = index++;
+      results[current] = await worker(items[current], current);
+    }
+  }
+
+  var workers = [];
+  var count = Math.min(limit, items.length);
+  for (var w = 0; w < count; w++) {
+    workers.push(runNext());
+  }
+  await Promise.all(workers);
+  return results;
+}
+
 // =============================================
 // DISPLAY - Build and show song cards
 // =============================================
@@ -793,11 +818,9 @@ async function displaySongs(songs, mood) {
   resultsDiv.classList.remove('hidden');
   resultsDiv.querySelector('h2').textContent = "Your playlist for: " + mood;
 
-  var spotifyResults = await Promise.all(
-    songs.map(function(song) {
-      return searchSpotify(song.title || "", song.artist || "");
-    })
-  );
+  var spotifyResults = await mapWithConcurrency(songs, 2, function(song) {
+    return searchSpotify(song.title || "", song.artist || "");
+  });
 
   // Cross-fade stage backdrop to the top matched cover art
   var firstCover = spotifyResults.find(function(r) { return r && r.coverUrl; });

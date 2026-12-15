@@ -141,52 +141,58 @@ async function searchTrackSpotify(title, artist) {
   let token = await getSpotifyToken();
   if (!token) return null;
 
-  const queries = [
-    'track:"' + title + '" artist:"' + artist + '"',
-    title + " " + cleanArtistQuery(artist)
-  ];
+  const cleanArtist = cleanArtistQuery(artist);
+  const query = (title + " " + cleanArtist).trim();
+  if (!query) return null;
 
-  for (let i = 0; i < queries.length; i++) {
-    let response = await fetch(
-      "https://api.spotify.com/v1/search?q=" + encodeURIComponent(queries[i]) + "&type=track&limit=1",
+  let response = await fetch(
+    "https://api.spotify.com/v1/search?q=" + encodeURIComponent(query) + "&type=track&limit=3",
+    { headers: { Authorization: "Bearer " + token } }
+  );
+
+  if (response.status === 401) {
+    spotifyToken = "";
+    spotifyTokenExpiresAt = 0;
+    token = await getSpotifyToken();
+    if (!token) return null;
+    response = await fetch(
+      "https://api.spotify.com/v1/search?q=" + encodeURIComponent(query) + "&type=track&limit=3",
       { headers: { Authorization: "Bearer " + token } }
     );
+  }
 
-    if (response.status === 401) {
-      spotifyToken = "";
-      spotifyTokenExpiresAt = 0;
-      token = await getSpotifyToken();
-      if (!token) return null;
-      response = await fetch(
-        "https://api.spotify.com/v1/search?q=" + encodeURIComponent(queries[i]) + "&type=track&limit=1",
-        { headers: { Authorization: "Bearer " + token } }
-      );
-    }
+  if (response.status === 429) {
+    noteSpotifyRateLimit(response);
+    return null;
+  }
 
-    if (response.status === 429) {
-      noteSpotifyRateLimit(response);
-      return null;
-    }
+  if (!response.ok) {
+    return null;
+  }
 
-    if (!response.ok) {
-      return null;
-    }
+  const data = await response.json();
+  const items = (data.tracks && data.tracks.items) || [];
+  const targetArtist = cleanArtist.toLowerCase();
+  const track =
+    items.find((t) =>
+      (t.artists || []).some((a) => {
+        const name = String(a.name || "").toLowerCase();
+        return targetArtist && (name.includes(targetArtist) || targetArtist.includes(name));
+      })
+    ) || items[0];
 
-    const data = await response.json();
-    const track = data.tracks && data.tracks.items && data.tracks.items[0];
-    if (track && track.external_urls && track.external_urls.spotify) {
-      const images = track.album && track.album.images;
-      const coverUrl =
-        (images && images[1] && images[1].url) ||
-        (images && images[0] && images[0].url) ||
-        "";
-      return {
-        url: track.external_urls.spotify,
-        coverUrl,
-        duration: formatDuration(track.duration_ms),
-        source: "spotify"
-      };
-    }
+  if (track && track.external_urls && track.external_urls.spotify) {
+    const images = track.album && track.album.images;
+    const coverUrl =
+      (images && images[1] && images[1].url) ||
+      (images && images[0] && images[0].url) ||
+      "";
+    return {
+      url: track.external_urls.spotify,
+      coverUrl,
+      duration: formatDuration(track.duration_ms),
+      source: "spotify"
+    };
   }
 
   return null;
